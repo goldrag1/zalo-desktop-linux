@@ -47,6 +47,7 @@ PROFILES = {
     'compat':  ['P1', 'P5'],
     'default': ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20'],
     'full':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20'],
+    'long':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P21'],
 }
 PROFILE = 'default'
 for _a in sys.argv[1:]:
@@ -792,12 +793,53 @@ def p10_mp4thumb_ffmpeg():
     record('P10 thumbnail video ffmpeg', True, False, 'ffmpeg backend')
 
 
+# ------------------------------------------- P21 tai ve thang thu muc mac dinh
+def p21_download_no_dialog():
+    """Bam tai anh/video/file/ghi am la luu thang vao thu muc mac dinh, khong hoi.
+
+    Moi nut tai thu cong cua Zalo deu truyen `saveAs:!0`, nen bon handler
+    (_handlePhotoType/_handleVideoType/_handleVoiceType/_handleFileType) luon mo
+    hop thoai luu. Nhanh con lai cua chinh cac handler do da san: luu vao
+    `getDefaultPath()` (= config `new_zrf_path`, doi duoc trong Cai dat ->
+    "File duoc luu tai thu muc"). Va: bo qua co saveAs, giu nguyen nhanh mac dinh.
+    Muon lui: bo P21 khoi ho so roi dung lai.
+    """
+    subs = [
+        ('a.saveAs?t(this._handlePhotoDialog(e))', '!1?t(this._handlePhotoDialog(e))'),
+        ('a.saveAs?t(this._handleVideoDialog(e))', '!1?t(this._handleVideoDialog(e))'),
+        ('a.saveAs?t(this._handleVoiceDialog(e))', '!1?t(this._handleVoiceDialog(e))'),
+        ('if(a.saveAs)return t(this._handleFileDialog(e))', 'if(!1)return t(this._handleFileDialog(e))'),
+    ]
+    applied = already = 0
+    for f in bundles():
+        s = open(f, encoding='utf8', errors='ignore').read()
+        orig = s
+        hit = 0
+        for old, new in subs:
+            if new in s:
+                hit += 1
+            elif old in s:
+                s = s.replace(old, new)
+        if s != orig:
+            if not CHECK_ONLY:
+                open(f, 'w', encoding='utf8').write(s)
+            applied += 1
+        elif hit == len(subs):
+            already += 1
+    if applied:
+        record('P21 tai ve khong hoi thu muc', True, False, '%d file' % applied)
+    elif already:
+        record('P21 tai ve khong hoi thu muc', False, True, 'da khop')
+    else:
+        record('P21 tai ve khong hoi thu muc', False, False, 'KHONG khop')
+
+
 print('Ap ban va len: %s%s' % (APP, '  [CHI KIEM TRA]' if CHECK_ONLY else ''))
 print('Ho so: %s  (%s)' % (PROFILE, ', '.join(sorted(ACTIVE))))
 for _tag, _fn in (('P1', p1_bootstrap), ('P2', p2_sync_isenable), ('P3', p3_load_media_enable),
                   ('P4', p4_load_media_config), ('P6', p6_file_enable_cloud),
                   ('P7', p7_never_expire), ('P8', p8_client_type), ('P9', p9_enable_call),
-                  ('P10', p10_mp4thumb_ffmpeg), ('P11', p11_tray_icon), ('P12', p12_linux_quit), ('P13', p13_viewer_frame), ('P14', p14_dbcross_binding), ('P5', p5_linux_shims), ('P15', p15_wire_shims), ('P17', p17_paste_image), ('P19', p19_second_instance_raise), ('P20', p20_noti_raise_main)):
+                  ('P10', p10_mp4thumb_ffmpeg), ('P11', p11_tray_icon), ('P12', p12_linux_quit), ('P13', p13_viewer_frame), ('P14', p14_dbcross_binding), ('P5', p5_linux_shims), ('P15', p15_wire_shims), ('P17', p17_paste_image), ('P19', p19_second_instance_raise), ('P20', p20_noti_raise_main), ('P21', p21_download_no_dialog)):
     if enabled(_tag):
         _fn()
     else:
