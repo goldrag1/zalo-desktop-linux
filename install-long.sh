@@ -4,12 +4,12 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SNAP_FILE="$(ls -t "$HERE"/dist/zalo-desktop_*-long*_amd64.snap | head -1)"
-if pgrep -x -f '/snap/zalo-desktop/[^ ]*/electron/electron --no-sandbox.*' >/dev/null || pgrep -f '^/snap/zalo-desktop/.*/opt/zalo/electron/electron --no-sandbox --enable-gpu' >/dev/null; then
+if pgrep -f '/snap/zalo-desktop/[^ ]*/opt/zalo/electron/electron --no-sandbox --enable-gpu' >/dev/null; then
   echo "Zalo dang chay — thoat Zalo (khay he thong -> Thoat) roi chay lai." >&2; exit 1
 fi
 echo "Cai: $SNAP_FILE"
 sudo snap install --dangerous "$SNAP_FILE"
-REV="$(readlink /home/$USER/snap/zalo-desktop/current)"
+REV="$(readlink "$HOME/snap/zalo-desktop/current")"
 CFG="$HOME/snap/zalo-desktop/$REV/.config/ZaloData/config.json"
 python3 - "$CFG" "$HOME/Downloads" <<'PY'
 import json, sys
