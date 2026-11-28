@@ -45,9 +45,9 @@ CHECK_ONLY = '--check' in sys.argv
 #            nhung khai sai nen tang voi may chu. Xem README muc "Vi sao P8".
 PROFILES = {
     'compat':  ['P1', 'P5'],
-    'default': ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20'],
-    'full':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20'],
-    'long':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P21', 'P22'],
+    'default': ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P23'],
+    'full':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P23'],
+    'long':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P21', 'P22', 'P23'],
 }
 PROFILE = 'default'
 for _a in sys.argv[1:]:
@@ -635,35 +635,42 @@ def p17_paste_image():
     #   W(t,n="")  — dan FILE ANH (chep tu trinh quan ly tep)
     # Nguoi dung bao: dan file .jpg khong nhan, file khac thi nhan — dung vi file
     # thuong di duong uploadFileForMac (khong qua zscreencap), con anh thi qua W.
-    subs = [
-        ('z=(t,n,a)=>{G||(G=!0,$zscreencap.getClipboard(',
-         'z=(t,n,a)=>{try{if(e.uploadPhoto&&a){a.name||(a.name="clipboard.png");'
-         'e.uploadPhoto([a],e.currentUserId);return}}catch(_){}'
-         'G||(G=!0,$zscreencap.getClipboard('),
-        ('W=(t,n="")=>{G||(G=!0,$zscreencap.getClipboard(',
-         'W=(t,n="")=>{try{if(e.uploadPhoto&&Array.isArray(t)&&t.length>0){'
-         'e.uploadPhoto(t,e.currentUserId);return}}catch(_){}'
-         'G||(G=!0,$zscreencap.getClipboard('),
-    ]
+    # Ten bien do trinh nen dat (z/W/G o 26.8, fe/Ee/Ae o 26.11) doi moi ban — tim theo KHUON:
+    #   <X>=(t,n,a)=>{<G>||(<G>=!0,$zscreencap.getClipboard(      (anh tho)
+    #   <X>=(t,n="")=>{<G>||(<G>=!0,$zscreencap.getClipboard(     (file anh)
+    import re as _re
+    pat_raw = _re.compile(r'(\w{1,4})=\(t,n,a\)=>\{(\w{1,4})\|\|\(\2=!0,\$zscreencap\.getClipboard\($')
+    pat_file = _re.compile(r'(\w{1,4})=\(t,n=""\)=>\{(\w{1,4})\|\|\(\2=!0,\$zscreencap\.getClipboard\($')
+    inj_raw = 'try{if(e.uploadPhoto&&a){a.name||(a.name="clipboard.png");e.uploadPhoto([a],e.currentUserId);return}}catch(_){}'
+    inj_file = 'try{if(e.uploadPhoto&&Array.isArray(t)&&t.length>0){e.uploadPhoto(t,e.currentUserId);return}}catch(_){}'
+    needle = '=!0,$zscreencap.getClipboard('
     applied = already = 0
     files = []
     for f in bundles():
         s = open(f, encoding='utf8', errors='ignore').read()
-        orig = s
-        hit = 0
-        for old, new in subs:
-            if new in s:
-                hit += 1
-                continue
-            if old in s:
-                s = s.replace(old, new, 1)
-        if s != orig:
+        if inj_raw in s or inj_file in s:
+            already += 1
+            continue
+        out, pos, hit = [], 0, 0
+        i = s.find(needle)
+        while i >= 0:
+            end = i + len(needle)
+            win = s[max(0, end - 60):end]
+            for pat, inj in ((pat_raw, inj_raw), (pat_file, inj_file)):
+                m = pat.search(win)
+                if m:
+                    head = '%s=(t,n,a)=>{' % m.group(1) if pat is pat_raw else '%s=(t,n="")=>{' % m.group(1)
+                    start = end - len(win) + m.start()
+                    cut = start + len(head)
+                    out.append(s[pos:cut]); out.append(inj); pos = cut; hit += 1
+                    break
+            i = s.find(needle, end)
+        if hit:
+            out.append(s[pos:])
             if not CHECK_ONLY:
-                open(f, 'w', encoding='utf8').write(s)
+                open(f, 'w', encoding='utf8').write(''.join(out))
             applied += 1
             files.append(rel(f))
-        elif hit:
-            already += 1
     if applied:
         record('P17 dan anh vao khung chat', True, False, '%d file' % applied)
     elif already:
@@ -691,19 +698,21 @@ def p19_second_instance_raise():
         record('P19 keo cua so khi kich hoat lai', False, False, 'thieu main.js')
         return
     s = open(p, encoding='utf8', errors='surrogateescape').read()
-    marker = 'else r.show();An.receiveArguments(t)'
+    # Ten doi tuong goi receiveArguments doi theo ban (An o 26.8, zr o 26.11) — tim theo khuon.
+    import re as _re
+    if 'r.setAlwaysOnTop(!0);r.focus();setTimeout' in s:
+        record('P19 keo cua so khi kich hoat lai', False, True, 'da khop')
+        return
+    m = _re.search(r'else r\.show\(\);(\w{1,4})\.receiveArguments\(t\)', s)
+    if not m:
+        record('P19 keo cua so khi kich hoat lai', False, False, 'KHONG khop main.js')
+        return
     fixed = ('else{try{r.isMinimized&&r.isMinimized()&&r.restore();r.show();'
              'r.setAlwaysOnTop(!0);r.focus();'
              'setTimeout((()=>{try{r&&!r.isDestroyed()&&(r.setAlwaysOnTop(!1),r.focus())}catch(_){}}),300)'
-             '}catch(_){try{r.show()}catch(__){}}}An.receiveArguments(t)')
-    if fixed in s:
-        record('P19 keo cua so khi kich hoat lai', False, True, 'da khop')
-        return
-    if marker not in s:
-        record('P19 keo cua so khi kich hoat lai', False, False, 'KHONG khop main.js')
-        return
+             '}catch(_){try{r.show()}catch(__){}}}%s.receiveArguments(t)' % m.group(1))
     if not CHECK_ONLY:
-        open(p, 'w', encoding='utf8', errors='surrogateescape').write(s.replace(marker, fixed, 1))
+        open(p, 'w', encoding='utf8', errors='surrogateescape').write(s[:m.start()] + fixed + s[m.end():])
     record('P19 keo cua so khi kich hoat lai', True, False, 'main.js')
 
 
@@ -741,13 +750,16 @@ def p20_noti_raise_main():
                      'setTimeout((()=>{try{w&&!w.isDestroyed()&&(w.setAlwaysOnTop(!1),w.focus())}'
                      'catch(_){}}),300)}catch(_){}'
                      '}}catch(_){}}')
-    b_old = 'l.on("click",(()=>{sr.sendIpcToRenderer(ir.ON_CLICK,pr(c,a))}))'
-    b_new = 'l.on("click",(()=>{sr.zRaiseMain(),sr.sendIpcToRenderer(ir.ON_CLICK,pr(c,a))}))'
-    if a_old not in s or b_old not in s:
+    # Ten bien doi theo ban (l/sr/ir o 26.8; u/Oi/wi o 26.11, bo cap ngoac) — tim theo khuon.
+    import re as _re
+    m = _re.search(r'(\w{1,4})\.on\("click",\(?\(\)=>\{(\w{1,4})\.sendIpcToRenderer\((\w{1,4})\.ON_CLICK,', s)
+    if a_old not in s or not m:
         record('P20 bam thong bao keo cua so', False, False, 'KHONG khop main.js')
         return
     if not CHECK_ONLY:
-        s = s.replace(a_old, a_new, 1).replace(b_old, b_new, 1)
+        ins = m.start(2)
+        s = s[:ins] + m.group(2) + '.zRaiseMain(),' + s[ins:]
+        s = s.replace(a_old, a_new, 1)
         open(p, 'w', encoding='utf8', errors='surrogateescape').write(s)
     record('P20 bam thong bao keo cua so', True, False, 'main.js')
 
@@ -884,12 +896,63 @@ def p22_blob_download_autosave():
     record('P22 tai blob luu thang thu muc', True, False, 'bootstrap.js')
 
 
+# ------------------------------------------- P23 tu chuyen CSDL Zalo Windows sang dinh dang Linux
+P23_MARK = 'zWinImport'
+P23_JS = r"""const zWinImport=async(f,k,GET)=>{const fs=require("fs"),cp=require("child_process"),path=require("path");const nf=f+".zwin-new";try{if(!fs.existsSync(f)||fs.existsSync(f+".zwin-skip"))return!1;const dir=path.join(path.dirname(f),".zwin-goc");fs.mkdirSync(dir,{recursive:!0});const base=path.basename(f),tmp=fs.mkdtempSync(path.join(dir,"tmp-")),src=path.join(tmp,base),plain=path.join(tmp,"plain.db"),q=x=>x.replace(/'/g,"''");for(const x of["","-wal"])fs.existsSync(f+x)&&fs.copyFileSync(f+x,src+x);const bin=process.env.SNAP?path.join(process.env.SNAP,"usr/bin/sqlcipher"):"sqlcipher";const r=cp.spawnSync(fs.existsSync(bin)?bin:"sqlcipher",[src],{input:`PRAGMA key="${k}";\nATTACH DATABASE '${q(plain)}' AS p KEY '';\nSELECT sqlcipher_export('p');\nDETACH DATABASE p;\n`,encoding:"utf8",timeout:6e5});if(0!==r.status||!fs.existsSync(plain)||/rror/.test(r.stderr||"")){fs.writeFileSync(f+".zwin-skip",String(r.stderr||r.error||r.status));fs.rmSync(tmp,{recursive:!0,force:!0});return!1}fs.rmSync(nf,{force:!0});const S=GET(),run=(d,x)=>new Promise((a,b)=>d.exec(x,e=>e?b(e):a())),all=(d,x)=>new Promise((a,b)=>d.all(x,(e,r)=>e?b(e):a(r))),db=await new Promise((a,b)=>{const d=new S.Database(nf,e=>e?b(e):a(d))});try{await run(db,`PRAGMA key="${k}"`);await run(db,`ATTACH DATABASE '${q(plain)}' AS p KEY ''`);const o=await all(db,"SELECT type,name,sql FROM p.sqlite_master WHERE sql NOT NULL AND name NOT LIKE 'sqlite_%'");await run(db,"BEGIN");for(const x of o.filter(x=>"table"===x.type)){await run(db,x.sql);await run(db,`INSERT INTO main."${x.name}" SELECT * FROM p."${x.name}"`)}for(const x of o.filter(x=>"table"!==x.type))try{await run(db,x.sql)}catch(_){}const uv=await all(db,"PRAGMA p.user_version");await run(db,`PRAGMA main.user_version=${0|uv[0].user_version}`);await run(db,"COMMIT");await run(db,"DETACH DATABASE p")}finally{await new Promise(a=>db.close(()=>a()))}for(const x of["","-wal","-shm"])fs.existsSync(f+x)&&fs.renameSync(f+x,path.join(dir,base+x));fs.renameSync(nf,f);fs.rmSync(tmp,{recursive:!0,force:!0});return!0}catch(e){try{fs.rmSync(nf,{force:!0}),fs.writeFileSync(f+".zwin-skip",String(e&&e.stack||e))}catch(_){}return!1}};"""
+
+
+def p23_windows_db_import():
+    """Du lieu Zalo Windows chep sang Linux khong mo duoc: app bao SQLITE_NOTADB roi treo «Dang dang nhap».
+
+    Do 28/11/2026 bang tai khoan Anna (Windows 26.11.12 -> Linux 26.11.20):
+      - Zalo Windows ghi CSDL bang SQLCipher CHUAN v4; sqlcipher CLI mo duoc 84/84 tep bang dung khoa ma
+        Zalo Linux tu sinh (khoa theo TAI KHOAN, khong gan may).
+      - Thu vien sqlite3 native Linux (lay tu snap zalo-linux) ma hoa kieu RIENG: khong doc tep chuan, CLI
+        khong doc tep cua no; khong co sqlcipher_export.
+    Va: boc ham mo CSDL; gap NOTADB thi giai tep bang sqlcipher (stage-package) ra SQLite thuong, ma hoa lai
+    bang chinh thu vien native (tao bang + INSERT SELECT + index + user_version), cat ban goc vao .zwin-goc/
+    canh tep, roi mo lai. Hong thi de lai <tep>.zwin-skip (ghi loi) de khong thu lai moi lan.
+    """
+    import re as _re
+    pat = _re.compile(r'function (\w{1,4})\(\)\{if\(null===(\w{1,4})\)\{const e=n\("EXGp"\)\.sqlite3\(\);\2=e\}return \2\}'
+                      r'const (\w{1,4})=async\(e,t=null,n=([\w.]{1,10})\.READWRITE\)=>\{')
+    applied = already = 0
+    for f in sorted(glob.glob(os.path.join(APP, 'main-dist', '*.js'))):
+        s = open(f, encoding='utf8', errors='surrogateescape').read()
+        if P23_MARK in s:
+            already += 1
+            continue
+        if 'n("EXGp").sqlite3()' not in s:
+            continue
+        m = pat.search(s)
+        if not m:
+            continue
+        get, fn, flags = m.group(1), m.group(3), m.group(4)
+        head = s[m.start():m.end()]
+        pre = head[:head.index('const %s=async' % fn)]
+        new = (pre + P23_JS +
+               'const %s=async(e,t=null,n=%s.READWRITE)=>{try{return await %s_zw(e,t,n)}catch(zE){'
+               'if(t&&/NOTADB|not a database/i.test(String(zE&&zE.message||zE))&&await zWinImport(e,t,%s))'
+               'return await %s_zw(e,t,n);throw zE}},%s_zw=async(e,t=null,n=%s.READWRITE)=>{'
+               % (fn, flags, fn, get, fn, fn, flags))
+        s = s[:m.start()] + new + s[m.end():]
+        if not CHECK_ONLY:
+            open(f, 'w', encoding='utf8', errors='surrogateescape').write(s)
+        applied += 1
+    if applied:
+        record('P23 tu chuyen CSDL Zalo Windows', True, False, '%d file' % applied)
+    elif already:
+        record('P23 tu chuyen CSDL Zalo Windows', False, True, 'da co san')
+    else:
+        record('P23 tu chuyen CSDL Zalo Windows', False, False, 'KHONG khop')
+
+
 print('Ap ban va len: %s%s' % (APP, '  [CHI KIEM TRA]' if CHECK_ONLY else ''))
 print('Ho so: %s  (%s)' % (PROFILE, ', '.join(sorted(ACTIVE))))
 for _tag, _fn in (('P1', p1_bootstrap), ('P2', p2_sync_isenable), ('P3', p3_load_media_enable),
                   ('P4', p4_load_media_config), ('P6', p6_file_enable_cloud),
                   ('P7', p7_never_expire), ('P8', p8_client_type), ('P9', p9_enable_call),
-                  ('P10', p10_mp4thumb_ffmpeg), ('P11', p11_tray_icon), ('P12', p12_linux_quit), ('P13', p13_viewer_frame), ('P14', p14_dbcross_binding), ('P5', p5_linux_shims), ('P15', p15_wire_shims), ('P17', p17_paste_image), ('P19', p19_second_instance_raise), ('P20', p20_noti_raise_main), ('P21', p21_download_no_dialog), ('P22', p22_blob_download_autosave)):
+                  ('P10', p10_mp4thumb_ffmpeg), ('P11', p11_tray_icon), ('P12', p12_linux_quit), ('P13', p13_viewer_frame), ('P14', p14_dbcross_binding), ('P5', p5_linux_shims), ('P15', p15_wire_shims), ('P17', p17_paste_image), ('P19', p19_second_instance_raise), ('P20', p20_noti_raise_main), ('P21', p21_download_no_dialog), ('P22', p22_blob_download_autosave), ('P23', p23_windows_db_import)):
     if enabled(_tag):
         _fn()
     else:

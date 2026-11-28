@@ -68,16 +68,40 @@ Repo **không chứa binary** — tải nguồn trước rồi dựng:
 
 Đã có `stage/` thì `./build.sh` dựng lại nhanh. Kiểm bản vá không dựng: `./build.sh --check`.
 
+Đóng snap **không cần snapcraft** (thay `opt/zalo` trong một snap đã dựng, thêm `sqlcipher` cho P23):
+
+```bash
+ZALO_PROFILE=long ZALO_STAGE_ONLY=1 ZALO_DMG=sources/ZaloSetup-universal-<ver>.dmg \
+  ZALO_SNAP=sources/zalo-linux.snap ELECTRON_ZIP=sources/electron-v22.3.27-linux-x64.zip ./build.sh --from-source
+./dong-snap.sh dist/zalo-desktop_26.8.10-long2_amd64.snap 26.11.20-long3
+```
+
+## Chuyển dữ liệu Zalo Windows sang Linux
+
+Thử thật 28/11/2026 (Windows 26.11.12 → Linux 26.11.20): **giữ được lịch sử tin nhắn**.
+
+1. Trên Windows: tắt Zalo, sao lưu NGUYÊN `%APPDATA%\ZaloData`.
+2. Cài Zalo Linux **bằng hoặc mới hơn** bản Windows — bản cũ hơn hiện «Yêu cầu cập nhật ứng dụng» (dữ liệu ghi `major_version`/`db_version` mới).
+3. Chép `ZaloData` vào `~/snap/zalo-desktop/current/.config/ZaloData` **trước** lần mở Zalo đầu tiên.
+4. Mở Zalo, quét QR (phiên đăng nhập Windows bị DPAPI khoá theo máy — không mang sang được).
+   Bản vá **P23** tự chuyển từng CSDL khi app mở tới nó: bản gốc Windows cất ở `.zwin-goc/` cạnh tệp;
+   tệp không chuyển được có `<tệp>.zwin-skip` ghi lỗi.
+
+Vì sao cần chuyển: Zalo Windows ghi CSDL bằng **SQLCipher chuẩn v4**; thư viện `sqlite3` native Linux (lấy từ
+snap zalo-linux) mã hoá kiểu **riêng** — hai bên không đọc được tệp của nhau dù **cùng khoá** (khoá theo tài khoản,
+không gắn máy). P23 giải bằng `sqlcipher` rồi mã hoá lại bằng chính thư viện native.
+
 ## Hồ sơ bản vá
 
-Có **18 bản vá** (P1–P20) bù phần nền tảng và bật lại tính năng Zalo tắt cho Linux.
+Có **19 bản vá** (P1–P23, hồ sơ `long` thêm P21–P22) bù phần nền tảng và bật lại tính năng Zalo tắt cho Linux.
 Chọn bằng `--profile=`:
 
 | Hồ sơ | Gồm | Dùng khi |
 |---|---|---|
 | `compat` | P1, P5 | Chỉ đủ để chạy, không đổi hành vi. Đánh đổi: không xem được media cũ. |
-| `default` | P1–P7, P9–P15, P17, P19, P20 | Bật lại mặc định của chính Zalo bị máy chủ tắt cho Linux, và bù các chỗ mã Zalo chỉ chạy trên Windows/macOS. |
+| `default` | P1–P7, P9–P15, P17, P19, P20, P23 | Bật lại mặc định của chính Zalo bị máy chủ tắt cho Linux, và bù các chỗ mã Zalo chỉ chạy trên Windows/macOS. |
 | `full` | + P8 | Thêm khai client Windows để mở khoá **E2EE/zCloud**. |
+| `long` | `full` + P21, P22 | Bản của anh Long: tải về / ảnh trong khung chat lưu thẳng `~/Downloads`. |
 
 > 📖 Toàn bộ chi tiết từng bản vá, hai kho media, hiệu năng, đưa lên store:
 > **[docs/KY-THUAT.md](docs/KY-THUAT.md)**
