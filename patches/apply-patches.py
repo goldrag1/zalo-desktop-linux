@@ -44,10 +44,10 @@ CHECK_ONLY = '--check' in sys.argv
 #   full     default + P8 (khai client type 24/Windows). Mo khoa E2EE + zCloud,
 #            nhung khai sai nen tang voi may chu. Xem README muc "Vi sao P8".
 PROFILES = {
-    'compat':  ['P1', 'P5'],
-    'default': ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P23'],
-    'full':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P23'],
-    'long':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P21', 'P22', 'P23'],
+    'compat':  ['P1', 'P5', 'P25'],
+    'default': ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P23', 'P25'],
+    'full':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P23', 'P25'],
+    'long':    ['P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'P11', 'P12', 'P13', 'P14', 'P15', 'P17', 'P19', 'P20', 'P21', 'P22', 'P23', 'P25'],
 }
 PROFILE = 'default'
 for _a in sys.argv[1:]:
@@ -977,12 +977,48 @@ def p23_windows_db_import():
         record('P23 tu chuyen CSDL Zalo Windows', False, False, 'KHONG khop')
 
 
+# ------------------------------------------- P25 getPathForFile tren Electron 22
+def p25_get_path_for_file():
+    """Gui anh/tep (nut «Gui hinh anh», dan Ctrl+V, keo tha) deu «Gui loi» tu Zalo 26.11.
+
+    Do 30/11/2026 tren may that (boc ham ghi log zsymb): moi lan gui anh ket thuc bang
+        Cannot read properties of undefined (reading 'getPathForFile')
+        at __preprocessFileObject -> uploadFile
+    Preload khai $zelectronNative.getPathForFile = e => electron.webUtils.getPathForFile(e),
+    ma webUtils chi co tu Electron 29; ban Linux chay Electron 22 nen ham nem loi ngay truoc
+    khi upload, khong request nao ra mang. Phia trang da co san duong lui
+    (`typeof getPathForFile == "function" ? getPathForFile(e) : e.path`) — nen chi khai
+    ham khi CO webUtils, thieu thi de undefined cho trang tu dung file.path (Electron 22
+    van co File.path; blob dan qua P17/zP24 mang .path gan tay).
+    """
+    pat = re.compile(r'getPathForFile:(\w)=>(\w)\.webUtils\.getPathForFile\(\1\)')
+    applied = already = 0
+    for f in sorted(glob.glob(os.path.join(APP, 'main-dist', '*.js'))):
+        s = open(f, encoding='utf8', errors='surrogateescape').read()
+        if 'getPathForFile' not in s:
+            continue
+        s2, n = pat.subn(lambda m: 'getPathForFile:%s.webUtils?%s=>%s.webUtils.getPathForFile(%s):void 0'
+                         % (m.group(2), m.group(1), m.group(2), m.group(1)), s)
+        if n:
+            if not CHECK_ONLY:
+                open(f, 'w', encoding='utf8', errors='surrogateescape').write(s2)
+            applied += 1
+        elif '.webUtils?' in s:
+            already += 1
+    if applied:
+        record('P25 getPathForFile khi thieu webUtils', True, False, '%d file' % applied)
+    elif already:
+        record('P25 getPathForFile khi thieu webUtils', False, True, 'da co san')
+    else:
+        record('P25 getPathForFile khi thieu webUtils', False, False, 'KHONG khop')
+
+
 print('Ap ban va len: %s%s' % (APP, '  [CHI KIEM TRA]' if CHECK_ONLY else ''))
 print('Ho so: %s  (%s)' % (PROFILE, ', '.join(sorted(ACTIVE))))
 for _tag, _fn in (('P1', p1_bootstrap), ('P2', p2_sync_isenable), ('P3', p3_load_media_enable),
                   ('P4', p4_load_media_config), ('P6', p6_file_enable_cloud),
                   ('P7', p7_never_expire), ('P8', p8_client_type), ('P9', p9_enable_call),
-                  ('P10', p10_mp4thumb_ffmpeg), ('P11', p11_tray_icon), ('P12', p12_linux_quit), ('P13', p13_viewer_frame), ('P14', p14_dbcross_binding), ('P5', p5_linux_shims), ('P15', p15_wire_shims), ('P17', p17_paste_image), ('P19', p19_second_instance_raise), ('P20', p20_noti_raise_main), ('P21', p21_download_no_dialog), ('P22', p22_blob_download_autosave), ('P23', p23_windows_db_import)):
+                  ('P10', p10_mp4thumb_ffmpeg), ('P11', p11_tray_icon), ('P12', p12_linux_quit), ('P13', p13_viewer_frame), ('P14', p14_dbcross_binding), ('P5', p5_linux_shims), ('P15', p15_wire_shims), ('P17', p17_paste_image), ('P19', p19_second_instance_raise), ('P20', p20_noti_raise_main), ('P21', p21_download_no_dialog), ('P22', p22_blob_download_autosave), ('P23', p23_windows_db_import), ('P25', p25_get_path_for_file)):
     if enabled(_tag):
         _fn()
     else:
