@@ -9,7 +9,9 @@ if pgrep -f '/snap/zalo-desktop/[^ ]*/opt/zalo/electron/electron --no-sandbox --
 fi
 echo "Cai: $SNAP_FILE"
 sudo snap install --dangerous "$SNAP_FILE"
-REV="$(readlink "$HOME/snap/zalo-desktop/current")"
+# Khong doc ~/snap/zalo-desktop/current: lien ket nay chi doi khi Zalo CHAY lan dau sau khi cai,
+# nen ngay sau `snap install` no van tro ban cu (do 30/11/2026: ghi nham vao x3 khi vua cai x4).
+REV="$(snap list zalo-desktop | awk 'NR==2{print $3}')"
 CFG="$HOME/snap/zalo-desktop/$REV/.config/ZaloData/config.json"
 python3 - "$CFG" "$HOME/Downloads" <<'PY'
 import json, sys
