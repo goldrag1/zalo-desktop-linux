@@ -14,7 +14,7 @@
 # Bien moi truong khi dung --from-source:
 #   ZALO_DMG=/duong/dan/ZaloSetup-universal-<ver>.dmg
 #   ZALO_SNAP=/duong/dan/zalo-linux_<ver>.snap
-#   ELECTRON_ZIP=/duong/dan/electron-v22.3.27-linux-x64.zip
+#   ELECTRON_ZIP=/duong/dan/electron-v43.8.7-linux-x64.zip
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -38,7 +38,7 @@ if [[ "$MODE" == "--from-source" ]]; then
   need unsquashfs 'sudo apt install squashfs-tools'
   : "${ZALO_DMG:?can dat ZALO_DMG=... (ban macOS, KHONG dung ban Windows)}"
   : "${ZALO_SNAP:?can dat ZALO_SNAP=... (snap zalo-linux, lay 2 native module Linux)}"
-  : "${ELECTRON_ZIP:?can dat ELECTRON_ZIP=... (electron v22.3.27 linux-x64)}"
+  : "${ELECTRON_ZIP:?can dat ELECTRON_ZIP=... (electron v43.8.7 linux-x64, khop .dmg)}"
 
   WORK="$HERE/.work"; rm -rf "$WORK"; mkdir -p "$WORK"
 
@@ -50,6 +50,14 @@ if [[ "$MODE" == "--from-source" ]]; then
   7z x -o"$WORK/dmg" "$ZALO_DMG" -xr'!Applications' >/dev/null 2>&1 || true
   ASAR="$(find "$WORK/dmg" -name app.asar | head -1)"
   [[ -n "$ASAR" ]] || die 'khong tim thay app.asar trong .dmg'
+  # Electron PHAI khop ban Zalo dung: 26.11 len 43.8.7 trong khi repo con ghim 22.3.27 -> gui anh
+  # hong (webUtils) + anh nhan ve khong tu tai, ma khong co loi nao luc dung (do 30/11/2026).
+  EPLIST="$(find "$WORK/dmg" -path '*Electron Framework.framework/Versions/A/Resources/Info.plist' | head -1)"
+  DMG_EV="$(grep -A1 '<key>CFBundleVersion</key>' "$EPLIST" 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+  ZIP_EV="$(basename "$ELECTRON_ZIP" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)"
+  [[ -n "$DMG_EV" ]] || die 'khong doc duoc ban Electron trong .dmg'
+  [[ "$DMG_EV" == "$ZIP_EV" ]] || die "Electron lech: .dmg dung $DMG_EV, ELECTRON_ZIP la $ZIP_EV — tai dung ban (fetch-sources.sh ELECTRON_VER)"
+  echo "   Electron $DMG_EV (khop .dmg)"
   python3 "$HERE/patches/unpack-asar.py" "$ASAR" "$STAGE/app"
 
   say "2/5 Giai nen snap (chi lay phan Linux)"
@@ -82,7 +90,7 @@ if [[ "$MODE" == "--from-source" ]]; then
   done
   cp -a "$SNAPAPP/bootstrap.js" "$STAGE/app/bootstrap.js"
 
-  say "3/5 Electron 22.3.27 linux-x64"
+  say "3/5 Electron $(basename "$ELECTRON_ZIP")"
   rm -rf "$STAGE/electron"; mkdir -p "$STAGE/electron"
   7z x -o"$STAGE/electron" "$ELECTRON_ZIP" >/dev/null
   chmod +x "$STAGE/electron/electron" "$STAGE/electron/chrome-sandbox" 2>/dev/null || true

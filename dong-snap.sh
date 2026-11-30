@@ -14,7 +14,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 GOC="${1:?can snap goc (vd dist/zalo-desktop_26.8.10-long2_amd64.snap)}"
 VER="${2:?can so phien ban (vd 26.11.20-long3)}"
-STAGE="$HERE/stage"
+STAGE="${STAGE:-$HERE/stage}"   # STAGE=… de dong tu mot cay khac (vd stage43 cho Electron 43)
 [[ -f "$STAGE/app/package.json" && -x "$STAGE/electron/electron" ]] || { echo "chua co stage/ — chay build.sh truoc"; exit 1; }
 grep -q zWinImport "$STAGE/app/main-dist/utility-process-sqlite.js" || { echo "stage/ chua co P23 — dung lai voi ZALO_PROFILE=long"; exit 1; }
 

@@ -9,7 +9,7 @@ Ghép **app.asar chính thức của Zalo (bản macOS)** với **phần native 
 đóng gói Flatpak. Không phải bản mô phỏng, không dùng Wine — vẫn là mã Zalo gốc,
 chỉ thay những mảnh mà Zalo chưa phát hành cho Linux.
 
-App-id: `ac.d3v.ZaloLinux` · Electron 22.3.27 · runtime `org.freedesktop.Platform//25.08`
+App-id: `ac.d3v.ZaloLinux` · Electron 43.8.7 (khớp bản .dmg — Zalo 26.11) · runtime `org.freedesktop.Platform//25.08`
 
 ---
 
@@ -26,13 +26,13 @@ Dựng lại từ `stage/` đã có (nhanh). Dựng từ đầu — repo **khôn
 ```
 
 Script tự lấy bản `.dmg` macOS mới nhất (theo chuyển hướng của `zalo.me/download/zalo-pc`),
-Electron 22.3.27 linux-x64, snap `zalo-linux`, và chuẩn bị `jxlbin/` từ gói `libjxl-tools`.
+Electron 43.8.7 linux-x64 (đúng bản trong .dmg), snap `zalo-linux`, và chuẩn bị `jxlbin/` từ gói `libjxl-tools`.
 Rồi:
 
 ```bash
 ZALO_DMG=sources/ZaloSetup-universal-26.8.10.dmg \
 ZALO_SNAP=sources/zalo-linux.snap \
-ELECTRON_ZIP=sources/electron-v22.3.27-linux-x64.zip \
+ELECTRON_ZIP=sources/electron-v43.8.7-linux-x64.zip \
 ./build.sh --from-source
 ```
 

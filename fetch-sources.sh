@@ -8,7 +8,8 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC="$HERE/sources"
-ELECTRON_VER=22.3.27          # phai khop ban Zalo dung, dung tu y nang
+ELECTRON_VER=43.8.7          # PHAI khop Electron trong .dmg (Zalo.app/Contents/Frameworks/Electron Framework.framework/.../Info.plist)
+# Zalo 26.11 dung 43.8.7; de 22.3.27 thi gui anh hong (webUtils) va anh nhan ve khong tu tai — do 30/11/2026.
 UA_MAC='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
 
 say() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }

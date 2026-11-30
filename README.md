@@ -72,7 +72,7 @@ Repo **không chứa binary** — tải nguồn trước rồi dựng:
 
 ```bash
 ZALO_PROFILE=long ZALO_STAGE_ONLY=1 ZALO_DMG=sources/ZaloSetup-universal-<ver>.dmg \
-  ZALO_SNAP=sources/zalo-linux.snap ELECTRON_ZIP=sources/electron-v22.3.27-linux-x64.zip ./build.sh --from-source
+  ZALO_SNAP=sources/zalo-linux.snap ELECTRON_ZIP=sources/electron-v43.8.7-linux-x64.zip ./build.sh --from-source
 ./dong-snap.sh dist/zalo-desktop_26.8.10-long2_amd64.snap 26.11.20-long3
 ```
 
