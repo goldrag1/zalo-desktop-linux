@@ -629,6 +629,16 @@ def p17_paste_image():
     MOI lan dan sau deu bi bo qua im lang.
 
     Va: goi thang uploadPhoto, giu nguyen duong cu lam du phong.
+
+    P24 (30/11/2026): sua tren chi lam anh HIEN trong khung chat, khong GUI duoc
+    (vong xoay roi «Gui loi», khong mot request upload nao ra mang). Bo doc tep
+    upload (preload readFileByChunksForUpload) doi blob.path nam trong danh sach
+    tin cay, ma anh/tep dan tu clipboard la blob KHONG co path -> nem "path is not
+    trust", Zalo nuot thanh status -2. Zalo tu lam dung cach o nut «Gui anh»:
+    new Blob([...]) + gan .name/.path toi mot tep that. Nen zP24 ghi blob vao
+    /tmp/Zalo Temp/ (co san trong danh sach tin cay; /tmp = app.getPath("temp"),
+    trong snap la /tmp rieng) bang $zFileManager.writeBlobToPath roi dua blob co
+    path cho uploadPhoto. Duong khong tin cay -> giu blob cu (hanh vi P17).
     """
     # Hai nhanh anh, CA HAI deu cho $zscreencap.getClipboard():
     #   z(t,n,a)   — dan ANH THO (chup man hinh)
@@ -641,8 +651,20 @@ def p17_paste_image():
     import re as _re
     pat_raw = _re.compile(r'(\w{1,4})=\(t,n,a\)=>\{(\w{1,4})\|\|\(\2=!0,\$zscreencap\.getClipboard\($')
     pat_file = _re.compile(r'(\w{1,4})=\(t,n=""\)=>\{(\w{1,4})\|\|\(\2=!0,\$zscreencap\.getClipboard\($')
-    inj_raw = 'try{if(e.uploadPhoto&&a){a.name||(a.name="clipboard.png");e.uploadPhoto([a],e.currentUserId);return}}catch(_){}'
-    inj_file = 'try{if(e.uploadPhoto&&Array.isArray(t)&&t.length>0){e.uploadPhoto(t,e.currentUserId);return}}catch(_){}'
+    # Ban P17 cu (chi hien anh, khong gui duoc) — stage da va P17 thi NANG len P24 tai cho.
+    old_raw = 'try{if(e.uploadPhoto&&a){a.name||(a.name="clipboard.png");e.uploadPhoto([a],e.currentUserId);return}}catch(_){}'
+    old_file = 'try{if(e.uploadPhoto&&Array.isArray(t)&&t.length>0){e.uploadPhoto(t,e.currentUserId);return}}catch(_){}'
+    # zP24: moi blob chua co path -> ghi vao /tmp/Zalo Temp/zpaste-<ms>-<i>/<ten> roi thay bang Blob co .name/.path.
+    zp = ('const zP24=window.zP24||(window.zP24=async l=>{const o=[];for(let i=0;i<l.length;i++){let b=l[i];'
+          'try{if(b&&!b.path&&window.$zFileManager&&window.$znode){const P=$znode.path,'
+          'd=P.join("/tmp","Zalo Temp","zpaste-"+Date.now()+"-"+i),n=String(b.name||"clipboard.png").replace(/[\\/\\\\]/g,"_"),'
+          'f=P.join(d,n);if(await $zFileManager.isTrustPath(f)){$znode.fs.mkdirSync(d,{recursive:!0});'
+          'await $zFileManager.writeBlobToPath(f,b);const x=new Blob([b],{type:b.type});x.name=n;x.path=f;b=x}}}'
+          'catch(_){}o.push(b)}return o});')
+    inj_raw = ('try{if(e.uploadPhoto&&a){a.name||(a.name="clipboard.png");' + zp +
+               'zP24([a]).then(l=>e.uploadPhoto(l,e.currentUserId));return}}catch(_){}')
+    inj_file = ('try{if(e.uploadPhoto&&Array.isArray(t)&&t.length>0){' + zp +
+                'zP24(t).then(l=>e.uploadPhoto(l,e.currentUserId));return}}catch(_){}')
     needle = '=!0,$zscreencap.getClipboard('
     applied = already = 0
     files = []
@@ -650,6 +672,14 @@ def p17_paste_image():
         s = open(f, encoding='utf8', errors='ignore').read()
         if inj_raw in s or inj_file in s:
             already += 1
+            continue
+        if old_raw in s or old_file in s:
+            s2 = s.replace(old_raw, inj_raw).replace(old_file, inj_file)
+            assert old_raw not in s2 and old_file not in s2
+            if not CHECK_ONLY:
+                open(f, 'w', encoding='utf8').write(s2)
+            applied += 1
+            files.append(rel(f))
             continue
         out, pos, hit = [], 0, 0
         i = s.find(needle)
