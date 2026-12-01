@@ -934,7 +934,7 @@ P23_JS = r"""const zWinImport=async(f,k,GET)=>{const fs=require("fs"),cp=require
 def p23_windows_db_import():
     """Du lieu Zalo Windows chep sang Linux khong mo duoc: app bao SQLITE_NOTADB roi treo «Dang dang nhap».
 
-    Do 28/11/2026 bang tai khoan Anna (Windows 26.11.12 -> Linux 26.11.20):
+    Do 28/11/2026 bang mot tai khoan that (Windows 26.11.12 -> Linux 26.11.20):
       - Zalo Windows ghi CSDL bang SQLCipher CHUAN v4; sqlcipher CLI mo duoc 84/84 tep bang dung khoa ma
         Zalo Linux tu sinh (khoa theo TAI KHOAN, khong gan may).
       - Thu vien sqlite3 native Linux (lay tu snap zalo-linux) ma hoa kieu RIENG: khong doc tep chuan, CLI

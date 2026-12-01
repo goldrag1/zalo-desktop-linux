@@ -9,7 +9,7 @@ if pgrep -f '/snap/zalo-desktop/[^ ]*/opt/zalo/electron/electron --no-sandbox --
 fi
 echo "Cai: $SNAP_FILE"
 # snap CHEP toan bo du lieu revision cu sang revision moi khi cai. ZaloData co the vai chuc GB
-# (may Huyen 30/11/2026: 81 GB, o con 7,8 GB) -> cai hong, snap tu quay ve ban cu. Khi o trong
+# (mot may do 30/11/2026: 81 GB, o con 7,8 GB) -> cai hong, snap tu quay ve ban cu. Khi o trong
 # khong du, doi ZaloData ra ngoai (mv cung o = tuc thi), cai, roi doi vao revision moi.
 OLD_REV="$(snap list zalo-desktop 2>/dev/null | awk 'NR==2{print $3}')"
 OLD_DATA="$HOME/snap/zalo-desktop/$OLD_REV/.config/ZaloData"
